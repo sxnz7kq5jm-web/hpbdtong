@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Cake</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    <!-- Your CSS file -->
+
+</head>
+
+<body>
+    <!-- Candle Count Display -->
+    <div class="candle-count-display">
+        剩余蜡烛 ：<span id="candleCount">0</span>
+    </div>
+
+    <!-- Cake -->
+    <div class="cake">
+
+
+        <div class="layer layer-top"></div>
+        <div class="layer layer-middle"></div>
+        <div class="layer layer-bottom"></div>
+        <div class="icing"></div>
+
+        <div class="drip drip1"></div>
+        <div class="drip drip2"></div>
+        <div class="drip drip3"></div>
+    </div>
+    <div id="letterPopup" class="letter-popup">
+        <div class="letter-content">
+            <p>
+                " 祝你18岁的生日快乐 我的宝贝 "
+            </p>
+
+        </div>
+    </div>
+
+    <!-- Candles will be added here dynamically by JS -->
+    </div>
+    <div class="plate"></div>
+    <div class="prompt">(许个愿。。。然后亲吹灭蜡烛)
+
+        <!-- Button -->
+        <button id="openLetterBtn" class="letter-btn">
+            打开NOTE
+        </button>
+
+        <!-- Letter Popup -->
+
+        <!-- Plate -->
+
+
+        <!-- Your JS -->
+        <script src="script.js"></script> <!-- If external -->
+        <script>
+            /* Paste your JS here if you want inline */
+            document.addEventListener("DOMContentLoaded", function () {
+                const cake = document.querySelector(".cake");
+                const candleCountDisplay = document.getElementById("candleCount");
+                let candles = [];
+                let audioContext;
+                let analyser;
+                let microphone;
+
+                function updateCandleCount() {
+                    const activeCandles = candles.filter(
+                        (candle) => !candle.classList.contains("out")
+                    ).length;
+                    candleCountDisplay.textContent = activeCandles;
+                }
+
+                function addCandle(left, top) {
+                    const candle = document.createElement("div");
+                    candle.className = "candle";
+                    candle.style.left = left + "px";
+                    candle.style.top = top + "px";
+
+                    const flame = document.createElement("div");
+                    flame.className = "flame";
+                    candle.appendChild(flame);
+
+                    cake.appendChild(candle);
+                    candles.push(candle);
+                    updateCandleCount();
+                }
+
+                cake.addEventListener("click", function (event) {
+                    const rect = cake.getBoundingClientRect();
+                    const left = event.clientX - rect.left;
+                    const top = event.clientY - rect.top;
+                    addCandle(left, top);
+                });
+
+                function isBlowing() {
+                    const bufferLength = analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+                    analyser.getByteFrequencyData(dataArray);
+
+                    let sum = 0;
+                    for (let i = 0; i < bufferLength; i++) {
+                        sum += dataArray[i];
+                    }
+                    let average = sum / bufferLength;
+
+                    return average > 40; //
+                }
+
+                function blowOutCandles() {
+                    let blownOut = 0;
+
+                    if (isBlowing()) {
+                        candles.forEach((candle) => {
+                            if (!candle.classList.contains("out") && Math.random() > 0.5) {
+                                candle.classList.add("out");
+                                blownOut++;
+                            }
+                        });
+                    }
+
+                    if (blownOut > 0) {
+                        updateCandleCount();
+                    }
+                }
+
+                if (navigator.mediaDevices.getUserMedia) {
+                    navigator.mediaDevices
+                        .getUserMedia({ audio: true })
+                        .then(function (stream) {
+                            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                            analyser = audioContext.createAnalyser();
+                            microphone = audioContext.createMediaStreamSource(stream);
+                            microphone.connect(analyser);
+                            analyser.fftSize = 256;
+                            setInterval(blowOutCandles, 200);
+                        })
+                        .catch(function (err) {
+                            console.log("Unable to access microphone: " + err);
+                        });
+                } else {
+                    console.log("getUserMedia not supported on your browser!");
+                }
+            });
+        </script>
+</body>
+
+</html>
